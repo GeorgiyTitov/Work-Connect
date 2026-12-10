@@ -18,6 +18,13 @@ object NotificationHelper {
         val persistentChannel = NotificationChannelCompat.Builder(Channels.PERSISTENT, NotificationManagerCompat.IMPORTANCE_MIN)
             .setName(context.getString(R.string.notification_channel_persistent))
             .build()
+        val workIndicatorChannel = NotificationChannelCompat.Builder(
+            Channels.WORK_INDICATOR,
+            NotificationManagerCompat.IMPORTANCE_LOW
+        ).setName("Connection indicator")
+            .setVibrationEnabled(false)
+            .build()
+
         val defaultChannel = NotificationChannelCompat.Builder(Channels.DEFAULT, NotificationManagerCompat.IMPORTANCE_DEFAULT)
             .setName(context.getString(R.string.notification_channel_default))
             .build()
@@ -55,7 +62,7 @@ object NotificationHelper {
             .setSound(null, null)
             .build()
         val channels = listOf(
-            persistentChannel,
+            persistentChannel, workIndicatorChannel,
             defaultChannel, mediaChannel, fileTransferDownloadChannel, fileTransferDownloadCompleteChannel, fileTransferUploadChannel,
             fileTransferErrorChannel, receiveNotificationChannel, highPriorityChannel,
             continueWatchingChannel
@@ -85,6 +92,7 @@ object NotificationHelper {
 
     object Channels {
         const val PERSISTENT: String = "persistent"
+        const val WORK_INDICATOR: String = "work_indicator"
         const val DEFAULT: String = "default"
         const val MEDIA_CONTROL: String = "media_control"
 

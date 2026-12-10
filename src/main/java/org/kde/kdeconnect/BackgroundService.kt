@@ -20,6 +20,10 @@ import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.os.Build
 import android.os.IBinder
+import android.os.Handler
+import android.os.Looper
+import android.content.SharedPreferences
+import androidx.preference.PreferenceManager
 import android.util.Log
 import androidx.annotation.MainThread
 import androidx.core.app.NotificationCompat
@@ -60,7 +64,61 @@ class BackgroundService : Service() {
     val isConnectedToNonCellularNetwork: LiveData<Boolean>
         field = MutableLiveData<Boolean>()
 
+
+    private val workScheduleHandler =
+        Handler(Looper.getMainLooper())
+
+    private var lastIndicatorVisibility: Boolean? = null
+
+    private val scheduleListener =
+        SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key in setOf(
+                    WorkSchedule.MODE,
+                    WorkSchedule.START,
+                    WorkSchedule.END,
+                    WorkSchedule.DAYS
+                )) {
+                workScheduleHandler.post {
+                    updateWorkIndicator()
+                }
+            }
+        }
+
+    private val scheduleTicker = object : Runnable {
+        override fun run() {
+            if (lastIndicatorVisibility != WorkSchedule.isVisible(this@BackgroundService)) {
+                updateWorkIndicator()
+            }
+            workScheduleHandler.postDelayed(this, 30_000L)
+        }
+    }
+
+    private fun updateWorkIndicator() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+
+        val manager = getSystemService<NotificationManager>() ?: return
+        val visible = WorkSchedule.isVisible(this)
+
+        lastIndicatorVisibility = visible
+
+        if (visible) {
+            manager.notify(
+                "work_indicator",
+                WORK_INDICATOR_ID,
+                createForegroundNotification(
+                    NotificationHelper.Channels.WORK_INDICATOR
+                )
+            )
+        } else {
+            manager.cancel("work_indicator", WORK_INDICATOR_ID)
+        }
+    }
+
     fun updateForegroundNotification() {
+        workScheduleHandler.post {
+            updateWorkIndicator()
+        }
+
         if (NotificationHelper.isPersistentNotificationEnabled(this)) {
             // Update the foreground notification with the currently connected device list
             val notificationManager = getSystemService<NotificationManager>()
@@ -153,6 +211,11 @@ class BackgroundService : Service() {
             linkProvider.onStart()
         }
         initialized = true
+
+        PreferenceManager.getDefaultSharedPreferences(this)
+            .registerOnSharedPreferenceChangeListener(scheduleListener)
+
+        workScheduleHandler.post(scheduleTicker)
     }
 
     fun changePersistentNotificationVisibility(visible: Boolean) {
@@ -165,7 +228,9 @@ class BackgroundService : Service() {
         }
     }
 
-    private fun createForegroundNotification(): Notification {
+    private fun createForegroundNotification(
+        channelId: String = NotificationHelper.Channels.PERSISTENT
+    ): Notification {
         // Why is this needed: https://developer.android.com/guide/components/services#Foreground
 
         val connectedDevices = mutableListOf<String>()
@@ -188,7 +253,7 @@ class BackgroundService : Service() {
             }
         }
         val pi = PendingIntent.getActivity(this, 0, intent, UPDATE_IMMUTABLE_FLAGS)
-        val notification = NotificationCompat.Builder(this, NotificationHelper.Channels.PERSISTENT).apply {
+        val notification = NotificationCompat.Builder(this, channelId).apply {
             setSmallIcon(R.drawable.ic_notification)
             setOngoing(true)
             setContentIntent(pi)
@@ -196,7 +261,13 @@ class BackgroundService : Service() {
             setShowWhen(false)
             setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             setAutoCancel(false)
-            setGroup("BackgroundService")
+            setOnlyAlertOnce(true)
+
+            if (channelId == NotificationHelper.Channels.PERSISTENT) {
+                setGroup("BackgroundService")
+            } else {
+                setPriority(NotificationCompat.PRIORITY_LOW)
+            }
         }
 
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
@@ -248,6 +319,14 @@ class BackgroundService : Service() {
     }
 
     override fun onDestroy() {
+        PreferenceManager.getDefaultSharedPreferences(this)
+            .unregisterOnSharedPreferenceChangeListener(scheduleListener)
+
+        workScheduleHandler.removeCallbacksAndMessages(null)
+
+        getSystemService<NotificationManager>()
+            ?.cancel("work_indicator", WORK_INDICATOR_ID)
+
         Log.d("KdeConnect/BgService", "onDestroy")
         initialized = false
         for (linkProvider in linkProviders) {
@@ -290,6 +369,7 @@ class BackgroundService : Service() {
 
         private const val UPDATE_IMMUTABLE_FLAGS = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         private const val FOREGROUND_NOTIFICATION_ID = 1
+        private const val WORK_INDICATOR_ID = 913706
 
         var instance: BackgroundService? = null
             private set

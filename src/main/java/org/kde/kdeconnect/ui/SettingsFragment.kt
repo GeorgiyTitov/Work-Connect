@@ -6,6 +6,9 @@
 package org.kde.kdeconnect.ui
 
 import android.Manifest
+import android.app.TimePickerDialog
+import androidx.preference.MultiSelectListPreference
+import org.kde.kdeconnect.WorkSchedule
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -65,6 +68,10 @@ class SettingsFragment : PreferenceFragmentCompat() {
             deviceNamePref(context),
             themePref(context),
             persistentNotificationPref(context),
+            workScheduleModePref(context),
+            workTimePref(context, true),
+            workTimePref(context, false),
+            workDaysPref(context),
             trustedNetworkPref(context),
             devicesByIpPref(context),
             bluetoothSupportPref(context),
@@ -141,6 +148,70 @@ class SettingsFragment : PreferenceFragmentCompat() {
             true
         }
     }
+
+
+    private fun workScheduleModePref(context: Context) =
+        ListPreference(context).apply {
+            key = WorkSchedule.MODE
+            title = "Connection indicator"
+            entries = arrayOf("Always", "Scheduled", "Never")
+            entryValues = arrayOf("always", "scheduled", "never")
+            setDefaultValue("always")
+            summaryProvider =
+                ListPreference.SimpleSummaryProvider.getInstance()
+        }
+
+    private fun workTimePref(context: Context, start: Boolean) =
+        Preference(context).apply {
+            val prefKey = if (start)
+                WorkSchedule.START else WorkSchedule.END
+
+            val defaultTime = if (start) 540 else 1080
+            val prefs = androidx.preference.PreferenceManager
+                .getDefaultSharedPreferences(context)
+
+            key = prefKey
+            isPersistent = false
+            title = if (start) "Start time" else "End time"
+
+            fun format(value: Int): String =
+                String.format("%02d:%02d", value / 60, value % 60)
+
+            summary = format(prefs.getInt(prefKey, defaultTime))
+
+            setOnPreferenceClickListener {
+                val value = prefs.getInt(prefKey, defaultTime)
+
+                TimePickerDialog(
+                    context,
+                    { _, hour, minute ->
+                        val time = hour * 60 + minute
+                        prefs.edit().putInt(prefKey, time).apply()
+                        summary = format(time)
+                    },
+                    value / 60,
+                    value % 60,
+                    true
+                ).show()
+
+                true
+            }
+        }
+
+    private fun workDaysPref(context: Context) =
+        MultiSelectListPreference(context).apply {
+            key = WorkSchedule.DAYS
+            title = "Working days"
+            entries = arrayOf(
+                "Monday", "Tuesday", "Wednesday",
+                "Thursday", "Friday", "Saturday", "Sunday"
+            )
+            entryValues = arrayOf(
+                "2", "3", "4", "5", "6", "7", "1"
+            )
+            setDefaultValue(WorkSchedule.defaultDays)
+            summary = "Select active days"
+        }
 
     private fun persistentNotificationPref(context: Context): Preference =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Preference(context).apply {
