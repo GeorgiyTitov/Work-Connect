@@ -153,8 +153,8 @@ class SettingsFragment : PreferenceFragmentCompat() {
     private fun workScheduleModePref(context: Context) =
         ListPreference(context).apply {
             key = WorkSchedule.MODE
-            title = "Connection indicator"
-            entries = arrayOf("Always", "Scheduled", "Never")
+            title = "Индикатор подключения"
+            entries = arrayOf("Всегда", "По расписанию", "Никогда")
             entryValues = arrayOf("always", "scheduled", "never")
             setDefaultValue("always")
             summaryProvider =
@@ -172,7 +172,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
 
             key = prefKey
             isPersistent = false
-            title = if (start) "Start time" else "End time"
+            title = if (start) "Начало рабочего дня" else "Конец рабочего дня"
 
             fun format(value: Int): String =
                 String.format("%02d:%02d", value / 60, value % 60)
@@ -201,16 +201,16 @@ class SettingsFragment : PreferenceFragmentCompat() {
     private fun workDaysPref(context: Context) =
         MultiSelectListPreference(context).apply {
             key = WorkSchedule.DAYS
-            title = "Working days"
+            title = "Рабочие дни"
             entries = arrayOf(
-                "Monday", "Tuesday", "Wednesday",
-                "Thursday", "Friday", "Saturday", "Sunday"
+                "Понедельник", "Вторник", "Среда",
+                "Четверг", "Пятница", "Суббота", "Воскресенье"
             )
             entryValues = arrayOf(
                 "2", "3", "4", "5", "6", "7", "1"
             )
             setDefaultValue(WorkSchedule.defaultDays)
-            summary = "Select active days"
+            summary = "Выберите рабочие дни"
         }
 
     private fun persistentNotificationPref(context: Context): Preference =

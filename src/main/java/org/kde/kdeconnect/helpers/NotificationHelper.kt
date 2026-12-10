@@ -21,7 +21,7 @@ object NotificationHelper {
         val workIndicatorChannel = NotificationChannelCompat.Builder(
             Channels.WORK_INDICATOR,
             NotificationManagerCompat.IMPORTANCE_LOW
-        ).setName("Connection indicator")
+        ).setName("Индикатор подключения")
             .setVibrationEnabled(false)
             .build()
 
