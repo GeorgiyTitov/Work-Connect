@@ -86,7 +86,17 @@ class BackgroundService : Service() {
 
     private val scheduleTicker = object : Runnable {
         override fun run() {
-            if (lastIndicatorVisibility != WorkSchedule.isVisible(this@BackgroundService)) {
+            val visible = WorkSchedule.isVisible(this@BackgroundService)
+
+            val manager = getSystemService<NotificationManager>()
+
+            val exists = manager?.activeNotifications?.any {
+                it.id == WORK_INDICATOR_ID &&
+                it.tag == "work_indicator"
+            } == true
+
+            if (lastIndicatorVisibility != visible ||
+                (visible && !exists)) {
                 updateWorkIndicator()
             }
             workScheduleHandler.postDelayed(this, 30_000L)
