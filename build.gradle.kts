@@ -37,11 +37,11 @@ kotlin {
 
 android {
     namespace = "org.kde.kdeconnect_tp"
-    compileSdk = 37
+    compileSdk = 36
     defaultConfig {
         applicationId = "com.workconnect.android"
         minSdk = 23 // https://apilevels.com/
-        targetSdk = 37
+        targetSdk = 36
         versionCode = 13706
         versionName = "1.37.6"
         proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
