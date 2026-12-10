@@ -18,6 +18,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.getSystemService
 import androidx.core.graphics.scale
 import org.kde.kdeconnect.NetworkPacket
+import org.kde.kdeconnect.WorkSchedule
 import org.kde.kdeconnect.helpers.NotificationHelper
 import org.kde.kdeconnect.plugins.Plugin
 import org.kde.kdeconnect.plugins.PluginFactory.LoadablePlugin
@@ -42,6 +43,11 @@ class ReceiveNotificationsPlugin : Plugin() {
     }
 
     override fun onPacketReceived(np: NetworkPacket): Boolean {
+        if (!WorkSchedule.allowIncomingNotifications(context)) {
+            return true
+        }
+
+
         if ("ticker" !in np || "appName" !in np || "id" !in np) {
             Log.e("NotificationsPlugin", "Received notification packet lacks properties")
             return true

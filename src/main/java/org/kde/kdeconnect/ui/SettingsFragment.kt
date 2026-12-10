@@ -72,6 +72,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
             workTimePref(context, true),
             workTimePref(context, false),
             workDaysPref(context),
+            workIncomingPref(context),
             trustedNetworkPref(context),
             devicesByIpPref(context),
             bluetoothSupportPref(context),
@@ -149,6 +150,15 @@ class SettingsFragment : PreferenceFragmentCompat() {
         }
     }
 
+
+
+    private fun workIncomingPref(context: Context) =
+        SwitchPreference(context).apply {
+            key = WorkSchedule.FILTER_INCOMING
+            title = "Расписание входящих уведомлений"
+            summary = "Не показывать уведомления с других устройств вне рабочего времени"
+            setDefaultValue(true)
+        }
 
     private fun workScheduleModePref(context: Context) =
         ListPreference(context).apply {

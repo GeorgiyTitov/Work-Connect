@@ -76,6 +76,7 @@ class BackgroundService : Service() {
                     WorkSchedule.MODE,
                     WorkSchedule.START,
                     WorkSchedule.END,
+                    WorkSchedule.FILTER_INCOMING,
                     WorkSchedule.DAYS
                 )) {
                 workScheduleHandler.post {
@@ -99,11 +100,32 @@ class BackgroundService : Service() {
                 (visible && !exists)) {
                 updateWorkIndicator()
             }
+
+            clearOutsideScheduleNotifications()
             workScheduleHandler.postDelayed(this, 30_000L)
         }
     }
 
+
+    private fun clearOutsideScheduleNotifications() {
+        if (WorkSchedule.allowIncomingNotifications(this)) {
+            return
+        }
+
+        val manager = getSystemService<NotificationManager>() ?: return
+
+        manager.activeNotifications
+            .filter {
+                it.tag?.startsWith("kdeconnectId:") == true
+            }
+            .forEach {
+                manager.cancel(it.tag, it.id)
+            }
+    }
+
     private fun updateWorkIndicator() {
+        clearOutsideScheduleNotifications()
+
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
 
         val manager = getSystemService<NotificationManager>() ?: return

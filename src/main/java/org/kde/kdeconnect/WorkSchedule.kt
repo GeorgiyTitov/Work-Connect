@@ -13,6 +13,23 @@ object WorkSchedule {
 
     val defaultDays = setOf("2", "3", "4", "5", "6")
 
+    const val FILTER_INCOMING = "work_schedule_filter_incoming"
+
+    fun allowIncomingNotifications(context: Context): Boolean {
+        val prefs = PreferenceManager
+            .getDefaultSharedPreferences(context)
+
+        if (!prefs.getBoolean(FILTER_INCOMING, true)) {
+            return true
+        }
+
+        if (prefs.getString(MODE, "always") != "scheduled") {
+            return true
+        }
+
+        return isVisible(context)
+    }
+
     fun isVisible(context: Context): Boolean {
         val prefs = PreferenceManager
             .getDefaultSharedPreferences(context)
